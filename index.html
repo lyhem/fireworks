@@ -84,6 +84,27 @@ function burst(x,y,hue){
   }
 }
 
+const NAME='Doungchan';
+let heartOn=false;
+
+// Big heart firework with the name inside; alpha n goes from 0 to 1
+function drawHeart(t,n){
+  const sc=Math.min(W*.44,H*.21)/16,cx=W/2,cy=H*.35,grow=.6+.4*(1-(1-n)**3);
+  for(let i=0;i<110;i++){
+    const a=i/110*6.283,tw=Math.sin(t/160+i*2);
+    const x=cx+16*Math.sin(a)**3*sc*grow;
+    const y=cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)+2.5)*sc*grow;
+    s.fillStyle='#ff3f8e';s.globalAlpha=n*.22;s.beginPath();s.arc(x,y,6,0,7);s.fill();
+    s.fillStyle=tw>.6?'#fff':'#ff8fbd';s.globalAlpha=n;s.beginPath();s.arc(x,y,2+tw*.6,0,7);s.fill();
+  }
+  s.font="100px 'Great Vibes', cursive";
+  s.font=`${100*sc*24/s.measureText(NAME).width}px 'Great Vibes', cursive`;
+  s.textAlign='center';s.textBaseline='middle';
+  s.shadowColor='#ff3f8e';s.shadowBlur=18;s.fillStyle='#fff3d6';s.globalAlpha=n;
+  s.fillText(NAME,cx,cy-sc*3*grow);
+  s.shadowBlur=0;
+}
+
 function frame(t){
   requestAnimationFrame(frame);
   if(t-last<15)return;
@@ -135,14 +156,24 @@ function frame(t){
   s.globalCompositeOperation='lighter';s.globalAlpha=1;
   s.drawImage(bloom,0,0,W,hz);s.drawImage(fx,0,0);
 
+  // Every 11 s, "2027" gives way to the heart for 4.5 s
+  const c=(t-start)%11000,n=Math.max(0,Math.min(1,(c-6500)/600,(11000-c)/600));
+  if(c>6500&&!heartOn){
+    for(let i=0;i<90;i++){const a=i/90*6.283,v=Math.min(W,H)/70;
+      add(W/2,H*.35,Math.cos(a)*v*R(.7,1.3),Math.sin(a)*v*R(.7,1.3),335,{light:75})}
+    flash=1;flashHue=335;
+  }
+  heartOn=c>6500;
+
   // Golden 2027
   const k=Math.min(1,Math.max(0,(t-start-1000)/2600)),e=1-(1-k)**3;
   if(k>0)for(const d of digits){
     const x=d.ox+(d.x-d.ox)*e,y=d.oy+(d.y-d.oy)*e,tw=Math.sin(t/220+d.p);
-    s.globalAlpha=.16*k;s.fillStyle='#ff9d2e';s.fillRect(x-3,y-3,7,7);
-    s.globalAlpha=k;s.fillStyle=tw>.85?'#fff':`hsl(${38+12*Math.sin(d.x/60-t/500)},100%,${62+8*tw}%)`;
+    s.globalAlpha=.16*k*(1-n);s.fillStyle='#ff9d2e';s.fillRect(x-3,y-3,7,7);
+    s.globalAlpha=k*(1-n);s.fillStyle=tw>.85?'#fff':`hsl(${38+12*Math.sin(d.x/60-t/500)},100%,${62+8*tw}%)`;
     s.fillRect(x-1,y-1,2.4,2.4);
   }
+  if(n>0)drawHeart(t,n);
   s.globalCompositeOperation='source-over';s.globalAlpha=1;
   s.drawImage(city,0,0);
   m.drawImage(scene,0,0);
