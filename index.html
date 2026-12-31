@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy New Year 2027</title>
+<meta name="claude:search" content="An animated New Year 2027 fireworks show over a city skyline and rippling water. Glowing shells burst as peonies, willows, rings, hearts and crackles while golden sparks spell 2027. Tap the sky to launch more.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#050318}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+h1{position:fixed;left:0;right:0;top:calc(52% + env(safe-area-inset-top,0px));margin:0;text-align:center;pointer-events:none;
+font:400 clamp(2.6rem,9vw,6rem)/1.2 'Great Vibes',cursive;
+background:linear-gradient(100deg,#ffcf6b 20%,#fff8e0 40%,#ff9ec4 55%,#ffcf6b 80%);background-size:250% 100%;
+-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ff8a3daa);animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+@media (prefers-reduced-motion:reduce){h1{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Fireworks show. Tap to launch more."></canvas>
+<h1>Happy New Year</h1>
+<script>
+const cv=document.getElementById('c'),m=cv.getContext('2d');
+const make=()=>document.createElement('canvas');
+const fx=make(),f=fx.getContext('2d'),bloom=make(),b=bloom.getContext('2d'),scene=make(),s=scene.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=(a,z)=>a+Math.random()*(z-a);
+let W,H,hz,stars,city,digits=[],rockets=[],sparks=[],flash=0,flashHue=0,next=0,start,last=0;
+
+function resize(){
+  W=innerWidth;H=cv.clientHeight;hz=H*0.76;
+  cv.width=W;cv.height=H;fx.width=scene.width=W;fx.height=scene.height=Math.ceil(hz);
+  bloom.width=Math.ceil(W/6);bloom.height=Math.ceil(hz/6);
+  stars=Array.from({length:220},()=>({x:R(0,W),y:R(0,hz),r:R(.3,1.4),p:R(0,6)}));
+  buildCity();buildText();
+}
+
+function buildCity(){
+  city=make();city.width=W;city.height=Math.ceil(hz);
+  const g=city.getContext('2d');
+  for(let x=0;x<W;){
+    const w=R(22,60),h=R(.04,.17)*H,y=hz-h;
+    g.fillStyle='#07051a';g.fillRect(x,y,w,h+1);
+    if(Math.random()<.25)g.fillRect(x+w/2-1,y-18,2,18);
+    for(let wy=y+6;wy<hz-5;wy+=9)for(let wx=x+4;wx<x+w-5;wx+=8)
+      if(Math.random()<.2){g.fillStyle=Math.random()<.8?'#ffca6e':'#8fd8ff';g.fillRect(wx,wy,3,4)}
+    x+=w+1;
+  }
+}
+
+function buildText(){
+  const o=make();o.width=W;o.height=Math.ceil(hz);
+  const g=o.getContext('2d',{willReadFrequently:true}),size=Math.min(W*.27,H*.24);
+  g.font=`800 ${size}px Cinzel, serif`;g.textAlign='center';g.textBaseline='middle';
+  g.fillText('2027',W/2,H*.37);
+  const d=g.getImageData(0,0,o.width,o.height).data,step=Math.max(3,Math.round(size/42));
+  digits=[];
+  for(let y=0;y<o.height;y+=step)for(let x=0;x<W;x+=step)
+    if(d[(y*W+x)*4+3]>128){const a=R(0,6.28),r=R(80,Math.max(W,H)*.7);
+      digits.push({x,y,ox:W/2+Math.cos(a)*r,oy:H*.37+Math.sin(a)*r,p:R(0,6)})}
+}
+
+function launch(tx=R(W*.08,W*.92),ty=R(H*.08,H*.48)){
+  rockets.push({sx:tx+R(-70,70),x:0,y:hz,tx,ty,t:0,hue:R(0,360)});
+}
+
+function add(x,y,vx,vy,hue,opt={}){
+  sparks.push({x,y,vx,vy,hue,life:1,fade:R(.008,.015),drag:.965,g:.045,w:2,light:65,...opt});
+}
+
+function burst(x,y,hue){
+  const type=Math.floor(R(0,5)),n=calm?70:190,P=Math.max(4,Math.min(W,H)/85);
+  flash=1;flashHue=hue;
+  for(let i=0;i<n;i++){
+    const a=i/n*6.283,v=P*Math.sqrt(Math.random()),c=Math.cos(a),q=Math.sin(a);
+    if(type===0){add(x,y,c*v,q*v,hue+R(-20,20));if(i%3===0)add(x,y,c*v*.45,q*v*.45,hue+180,{light:80})}
+    else if(type===1)add(x,y,c*v,q*v,42,{drag:.955,g:.035,fade:R(.004,.007),w:1.3});
+    else if(type===2){add(x,y,c*P,q*P,hue);if(i%2===0)add(x,y,c*P*.55,q*P*.55,hue+120)}
+    else if(type===3){const hx=16*Math.sin(a)**3,hy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));
+      add(x,y,hx*P/16,hy*P/16,335,{g:.02,w:2.6})}
+    else add(x,y,c*v*1.15,q*v*1.15,hue,{crackle:true,light:82})
+  }
+}
+
+function frame(t){
+  requestAnimationFrame(frame);
+  if(t-last<15)return;
+  last=t;start??=t;
+  if(t>next){
+    const finale=!calm&&(t-start)%14000>11000;
+    launch();if(finale)launch();
+    next=t+(calm?1500:finale?220:R(350,800));
+  }
+
+  // Trails fade to transparent
+  f.globalCompositeOperation='destination-out';
+  f.fillStyle='rgba(0,0,0,.2)';f.fillRect(0,0,W,hz);
+  f.globalCompositeOperation='lighter';f.lineCap='round';
+
+  rockets=rockets.filter(r=>{
+    const px=r.x||r.sx,py=r.y;
+    r.t+=.017;const e=1-(1-r.t)**2;
+    r.x=r.sx+(r.tx-r.sx)*e;r.y=hz+(r.ty-hz)*e;
+    f.strokeStyle='#ffe3a8';f.lineWidth=2.5;
+    f.beginPath();f.moveTo(px,py);f.lineTo(r.x,r.y);f.stroke();
+    add(r.x,r.y,R(-.4,.4),R(.3,1.2),40,{fade:.05,w:1});
+    if(r.t<1)return true;
+    burst(r.x,r.y,r.hue);return false;
+  });
+
+  sparks=sparks.filter(p=>{
+    const px=p.x,py=p.y;
+    p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.x+=p.vx;p.y+=p.vy;p.life-=p.fade;
+    if(p.life<=0)return false;
+    f.strokeStyle=`hsla(${p.hue},100%,${p.light}%,${p.life})`;f.lineWidth=p.w;
+    f.beginPath();f.moveTo(px,py);f.lineTo(p.x,p.y);f.stroke();
+    if(p.crackle&&p.life<.5&&Math.random()<.08){f.fillStyle='#fff';f.fillRect(p.x+R(-5,5),p.y+R(-5,5),2.5,2.5)}
+    return true;
+  });
+
+  // Sky
+  s.globalCompositeOperation='source-over';s.globalAlpha=1;
+  const sky=s.createLinearGradient(0,0,0,hz);
+  sky.addColorStop(0,'#03021a');sky.addColorStop(.65,'#150c3d');sky.addColorStop(1,'#4a1d55');
+  s.fillStyle=sky;s.fillRect(0,0,W,hz);
+  s.fillStyle='#dfe4ff';
+  for(const a of stars){s.globalAlpha=.45+.4*Math.sin(t/600+a.p);s.fillRect(a.x,a.y,a.r,a.r)}
+  s.globalAlpha=flash*.14;s.fillStyle=`hsl(${flashHue},90%,55%)`;s.fillRect(0,0,W,hz);
+  flash*=.92;
+
+  // Fireworks plus soft bloom
+  b.clearRect(0,0,bloom.width,bloom.height);b.drawImage(fx,0,0,bloom.width,bloom.height);
+  s.globalCompositeOperation='lighter';s.globalAlpha=1;
+  s.drawImage(bloom,0,0,W,hz);s.drawImage(fx,0,0);
+
+  // Golden 2027
+  const k=Math.min(1,Math.max(0,(t-start-1000)/2600)),e=1-(1-k)**3;
+  if(k>0)for(const d of digits){
+    const x=d.ox+(d.x-d.ox)*e,y=d.oy+(d.y-d.oy)*e,tw=Math.sin(t/220+d.p);
+    s.globalAlpha=.16*k;s.fillStyle='#ff9d2e';s.fillRect(x-3,y-3,7,7);
+    s.globalAlpha=k;s.fillStyle=tw>.85?'#fff':`hsl(${38+12*Math.sin(d.x/60-t/500)},100%,${62+8*tw}%)`;
+    s.fillRect(x-1,y-1,2.4,2.4);
+  }
+  s.globalCompositeOperation='source-over';s.globalAlpha=1;
+  s.drawImage(city,0,0);
+  m.drawImage(scene,0,0);
+
+  // Rippling mirror on the water
+  m.fillStyle='#050318';m.fillRect(0,hz,W,H-hz);
+  m.globalAlpha=.55;
+  for(let y=0;y<H-hz;y+=3){
+    const sy=hz-y*2.2-3;if(sy<0)break;
+    m.drawImage(scene,0,sy,W,3,Math.sin(y*.22-t/320)*(1+y*.07),hz+y,W,2.5);
+  }
+  m.globalAlpha=1;
+}
+
+cv.addEventListener('pointerdown',e=>launch(e.clientX,Math.min(e.clientY,hz-60)));
+addEventListener('resize',resize);
+resize();
+document.fonts.load('800 100px Cinzel').then(buildText).catch(()=>{});
+for(let i=0;i<4;i++)launch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
